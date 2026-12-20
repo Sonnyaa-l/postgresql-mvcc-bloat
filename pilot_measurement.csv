@@ -1,0 +1,2 @@
+table_bytes,index_bytes,dead_tuple_count,free_percent,avg_leaf_density,leaf_fragmentation
+761856,245760,0,39.33,87.86,0

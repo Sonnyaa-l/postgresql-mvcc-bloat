@@ -1,0 +1,3 @@
+phase,table_bytes,index_bytes,dead_tuple_count,free_percent,avg_leaf_density,leaf_fragmentation,n_tup_upd,n_tup_hot_upd
+baseline,5537792,2260992,0,20.25,89.78,0.0,0,0
+after_update,5742592,2375680,5000,19.26,88.5,4.86,5000,1258
