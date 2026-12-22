@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import altair as alt
 
 
 folder = Path(__file__).resolve().parent
@@ -135,12 +136,60 @@ def show_maintenance():
 
     st.caption("Время pg_repack включает запуск через docker exec.")
 
+def show_monitoring():
+    # Читаем сохранённые результаты запуска мониторинга
+    ratio_col = "score_size_to_compact"
+    signal_col = "review_score_index"
+    data = read_csv(
+        "additional_experiments/results/monitoring_example.csv",
+        [ratio_col, signal_col],
+        [ratio_col],
+    )
+    if data is None:
+        return
+
+    data = data.rename(columns={ratio_col: "Отношение размера"})
+    data["Замер"] = range(1, len(data) + 1)
+    data["Порог"] = 1.20
+    data["Сигнал"] = data[signal_col].astype(str).str.strip().str.lower().eq("true")
+
+    # Рисуем отношение размеров и линию порога
+    st.caption("Показаны замеры из сохранённого CSV мониторинга.")
+    x_axis = alt.X("Замер:O", title="Номер замера")
+    lines = alt.Chart(data).transform_fold(
+        ["Отношение размера", "Порог"], as_=["Показатель", "Значение"]
+    ).mark_line(point=True).encode(
+        x=x_axis,
+        y=alt.Y("Значение:Q", title="Отношение размеров", scale=alt.Scale(zero=False)),
+        color="Показатель:N",
+        tooltip=["Замер:O", "Показатель:N", "Значение:Q"],
+    )
+
+    # Отмечаем первый замер, на котором появился сигнал
+    first_signal = data.loc[data["Сигнал"]].head(1)
+    marker = alt.Chart(first_signal).mark_circle(color="red", size=120).encode(
+        x=x_axis,
+        y=alt.Y("Отношение размера:Q"),
+    )
+    st.altair_chart(lines + marker)
+
+    if data["Сигнал"].iloc[-1]:
+        st.warning("Последний замер: проверить индекс.")
+    else:
+        st.success("Последний замер: сигнал отсутствует.")
 
 st.set_page_config(page_title="Эксперименты PostgreSQL", layout="wide")
 st.title("Разрастание таблиц и фрагментация индексов")
 
-rounds_tab, maintenance_tab = st.tabs(["Обновления", "Обслуживание"])
+rounds_tab, maintenance_tab, monitoring_tab = st.tabs(
+    ["Обновления", "Обслуживание", "Мониторинг"]
+)
+
 with rounds_tab:
     show_rounds()
+
 with maintenance_tab:
     show_maintenance()
+
+with monitoring_tab:
+    show_monitoring()
